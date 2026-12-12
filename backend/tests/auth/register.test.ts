@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
+import { prisma } from '../../src/lib/prisma';
 import { disconnectDatabase, resetDatabase } from '../helpers/db';
 
 const app = createApp();
@@ -68,5 +69,21 @@ describe('POST /api/auth/register', () => {
       .send({ name: 'Nilakshi', email: 'NILAKSHI@Example.com', password: 'secret123' });
 
     expect(response.status).toBe(409);
+  });
+
+  it('ignores a role in the request body, so nobody can register as an admin', async () => {
+    const response = await request(app).post('/api/auth/register').send({
+      name: 'Sneaky',
+      email: 'sneaky@example.com',
+      password: 'secret123',
+      role: 'ADMIN',
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe('USER');
+
+    // Check what was actually stored, not just what the API reports
+    const stored = await prisma.user.findUnique({ where: { email: 'sneaky@example.com' } });
+    expect(stored?.role).toBe('USER');
   });
 });
