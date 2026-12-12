@@ -19,6 +19,11 @@ export class EventController {
     res.status(200).json(toEventResponse(event));
   };
 
+  delete = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    await this.eventService.delete(req.params.id);
+    res.status(204).end();
+  };
+
   getById = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     const event = await this.eventService.getById(req.params.id);
     res.status(200).json(toEventResponse(event));

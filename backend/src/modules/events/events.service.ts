@@ -32,6 +32,12 @@ export class EventService {
     }
   }
 
+  async delete(id: string): Promise<void> {
+    await this.getById(id); // 404 for unknown or malformed ids
+
+    await this.prisma.event.delete({ where: { id } });
+  }
+
   /**
    * Any logged-in user may view any event by id, including ones that already started
    * (their booking history links to them). A malformed id simply doesn't exist.
