@@ -11,6 +11,7 @@ export function createEventRouter(controller: EventController): Router {
   // Every events endpoint needs a logged-in user (spec: events are protected)
   router.use(requireAuth);
 
+  router.get('/', controller.list);
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
   router.get('/:id', controller.getById);
   router.put('/:id', requireAdmin, validateBody(updateEventSchema), controller.update);

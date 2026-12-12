@@ -38,6 +38,14 @@ export class EventService {
     await this.prisma.event.delete({ where: { id } });
   }
 
+  /** Events that haven't started yet, soonest first. Sold-out events are included. */
+  listUpcoming(): Promise<Event[]> {
+    return this.prisma.event.findMany({
+      where: { startsAt: { gt: new Date() } },
+      orderBy: { startsAt: 'asc' },
+    });
+  }
+
   /**
    * Any logged-in user may view any event by id, including ones that already started
    * (their booking history links to them). A malformed id simply doesn't exist.

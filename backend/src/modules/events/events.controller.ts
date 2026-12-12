@@ -13,6 +13,11 @@ export class EventController {
     res.status(201).json(toEventResponse(event));
   };
 
+  list = async (_req: Request, res: Response): Promise<void> => {
+    const events = await this.eventService.listUpcoming();
+    res.status(200).json(events.map(toEventResponse));
+  };
+
   update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     // Body was already validated and normalised by validateBody(updateEventSchema)
     const event = await this.eventService.update(req.params.id, req.body as UpdateEventInput);
