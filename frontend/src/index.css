@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/atkinson-hyperlegible-next/400.css';
+@import '@fontsource/atkinson-hyperlegible-next/700.css';
+
+/*
+ * TicketWise design tokens.
+ * Charcoal surfaces, high-contrast text, and one violet-to-pink accent reserved for
+ * primary actions and focus. Everything else stays neutral.
+ */
+@theme {
+  --color-canvas: #1b1c21;
+  --color-surface: #24252c;
+  --color-raised: #2e2f37;
+  --color-line: #3a3b45;
+  --color-ink: #f3f2ef;
+  --color-ink-muted: #b4b3be;
+  --color-accent-from: #8b5cf6;
+  --color-accent-to: #ec4899;
+  --color-danger: #f87171;
+  --color-success: #34d399;
+
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-from);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility bg-accent {
+  background-image: linear-gradient(135deg, var(--color-accent-from), var(--color-accent-to));
+}
