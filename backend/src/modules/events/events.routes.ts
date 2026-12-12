@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { requireAdmin } from '../../middleware/requireAdmin';
 import { requireAuth } from '../../middleware/requireAuth';
-import { validateBody } from '../../middleware/validate';
+import { validateBody, validateQuery } from '../../middleware/validate';
 import type { EventController } from './events.controller';
-import { createEventSchema, updateEventSchema } from './events.schemas';
+import { createEventSchema, listEventsQuerySchema, updateEventSchema } from './events.schemas';
 
 export function createEventRouter(controller: EventController): Router {
   const router = Router();
@@ -11,7 +11,7 @@ export function createEventRouter(controller: EventController): Router {
   // Every events endpoint needs a logged-in user (spec: events are protected)
   router.use(requireAuth);
 
-  router.get('/', controller.list);
+  router.get('/', validateQuery(listEventsQuerySchema), controller.list);
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
   router.get('/:id', controller.getById);
   router.put('/:id', requireAdmin, validateBody(updateEventSchema), controller.update);

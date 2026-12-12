@@ -63,3 +63,16 @@ export const updateEventSchema = createEventSchema
   });
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+/** Query strings are text, so booleans arrive as "true"/"false"; anything else is a client bug. */
+const booleanQueryField = (label: string) =>
+  z
+    .enum(['true', 'false'], { error: `${label} must be true or false` })
+    .optional()
+    .transform((value) => value === 'true');
+
+export const listEventsQuerySchema = z.object({
+  includePast: booleanQueryField('includePast'),
+});
+
+export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;

@@ -38,10 +38,14 @@ export class EventService {
     await this.prisma.event.delete({ where: { id } });
   }
 
-  /** Events that haven't started yet, soonest first. Sold-out events are included. */
-  listUpcoming(): Promise<Event[]> {
+  /**
+   * Events in date order, soonest first. By default only those that haven't started;
+   * includePast adds past ones (the caller decides who may ask for that).
+   * Sold-out events are always included.
+   */
+  list(options: { includePast: boolean }): Promise<Event[]> {
     return this.prisma.event.findMany({
-      where: { startsAt: { gt: new Date() } },
+      where: options.includePast ? {} : { startsAt: { gt: new Date() } },
       orderBy: { startsAt: 'asc' },
     });
   }

@@ -1,6 +1,9 @@
 import type { Request, Response } from 'express';
+import { Role } from '../../generated/prisma/client';
+import { getValidatedQuery } from '../../middleware/validate';
+import '../../types/auth';
 import { toEventResponse } from './events.mapper';
-import type { CreateEventInput, UpdateEventInput } from './events.schemas';
+import type { CreateEventInput, ListEventsQuery, UpdateEventInput } from './events.schemas';
 import type { EventService } from './events.service';
 
 /** Translates HTTP requests into EventService calls and shapes the responses. */
@@ -13,8 +16,12 @@ export class EventController {
     res.status(201).json(toEventResponse(event));
   };
 
-  list = async (_req: Request, res: Response): Promise<void> => {
-    const events = await this.eventService.listUpcoming();
+  list = async (req: Request, res: Response): Promise<void> => {
+    const query = getValidatedQuery<ListEventsQuery>(res);
+    // Only admins may see past events; for everyone else the flag is ignored
+    const includePast = query.includePast && req.user?.role === Role.ADMIN;
+
+    const events = await this.eventService.list({ includePast });
     res.status(200).json(events.map(toEventResponse));
   };
 
