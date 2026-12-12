@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { toEventResponse } from './events.mapper';
-import type { CreateEventInput } from './events.schemas';
+import type { CreateEventInput, UpdateEventInput } from './events.schemas';
 import type { EventService } from './events.service';
 
 /** Translates HTTP requests into EventService calls and shapes the responses. */
@@ -11,6 +11,12 @@ export class EventController {
     // Body was already validated and normalised by validateBody(createEventSchema)
     const event = await this.eventService.create(req.body as CreateEventInput);
     res.status(201).json(toEventResponse(event));
+  };
+
+  update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    // Body was already validated and normalised by validateBody(updateEventSchema)
+    const event = await this.eventService.update(req.params.id, req.body as UpdateEventInput);
+    res.status(200).json(toEventResponse(event));
   };
 
   getById = async (req: Request<{ id: string }>, res: Response): Promise<void> => {

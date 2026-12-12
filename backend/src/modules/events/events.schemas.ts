@@ -47,3 +47,19 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+/**
+ * Partial update with the same field rules as create. Seats are deliberately not
+ * editable here: they only change through booking, cancelling and add-seats.
+ */
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .extend({
+    seatsAvailable: z.never({ error: 'Seats can only be changed with add-seats' }).optional(),
+  })
+  .refine((changes) => Object.keys(changes).length > 0, {
+    error: 'Provide at least one field to update',
+  });
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

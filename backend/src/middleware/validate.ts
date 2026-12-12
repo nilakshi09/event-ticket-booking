@@ -16,7 +16,9 @@ export function validateBody(schema: ZodType): RequestHandler {
         field: issue.path.join('.'),
         message: issue.message,
       }));
-      throw new ValidationError(details);
+      // With a single problem, its own message is the most useful summary for the client
+      const message = details.length === 1 ? details[0].message : undefined;
+      throw new ValidationError(details, message);
     }
 
     req.body = result.data;

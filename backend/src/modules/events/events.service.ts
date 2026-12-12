@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ConflictError, NotFoundError } from '../../errors/AppError';
 import type { Event, PrismaClient } from '../../generated/prisma/client';
 import { isUniqueConstraintViolation } from '../../lib/prismaErrors';
-import type { CreateEventInput } from './events.schemas';
+import type { CreateEventInput, UpdateEventInput } from './events.schemas';
 
 const uuidSchema = z.uuid();
 
@@ -15,6 +15,20 @@ export class EventService {
       return await this.prisma.event.create({ data: input });
     } catch (error) {
       throw this.translateUniqueCodeError(error, input.code);
+    }
+  }
+
+  /**
+   * Applies a partial update. Works on events that already started too (admins may
+   * need to correct details); the schema already ensures a new startsAt is in the future.
+   */
+  async update(id: string, changes: UpdateEventInput): Promise<Event> {
+    await this.getById(id); // 404 for unknown or malformed ids
+
+    try {
+      return await this.prisma.event.update({ where: { id }, data: changes });
+    } catch (error) {
+      throw this.translateUniqueCodeError(error, changes.code ?? '');
     }
   }
 
