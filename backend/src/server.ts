@@ -1,7 +1,5 @@
-import { config as loadEnv } from 'dotenv';
-
-loadEnv({ quiet: true });
-
+// Must stay the first import: everything below reads environment variables
+import './loadEnv';
 import { createApp } from './app';
 
 const port = Number(process.env.PORT) || 4000;
