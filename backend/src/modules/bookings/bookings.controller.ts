@@ -18,4 +18,11 @@ export class BookingController {
     });
     res.status(201).json(toBookingResponse(booking));
   };
+
+  listMine = async (req: Request, res: Response): Promise<void> => {
+    const bookings = await this.bookingService.listForUser(req.user!.id);
+    // One "now" for the whole list, so canCancel is consistent across bookings
+    const now = new Date();
+    res.status(200).json(bookings.map((booking) => toBookingResponse(booking, now)));
+  };
 }

@@ -54,6 +54,15 @@ export class BookingService {
       });
     });
   }
+
+  /** All of a user's bookings, confirmed and cancelled, newest first. */
+  listForUser(userId: string): Promise<BookingWithEvent[]> {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      orderBy: { bookedAt: 'desc' },
+      include: { event: true },
+    });
+  }
 }
 
 /** The conditional update matched nothing; work out which rule stopped it. */
