@@ -4,6 +4,9 @@ import { errorHandler } from './middleware/errorHandler';
 import { AuthController } from './modules/auth/auth.controller';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { EventController } from './modules/events/events.controller';
+import { createEventRouter } from './modules/events/events.routes';
+import { EventService } from './modules/events/events.service';
 import { createHealthRouter } from './modules/health/health.routes';
 
 /**
@@ -20,6 +23,9 @@ export function createApp(): Express {
 
   const authController = new AuthController(new AuthService(prisma));
   app.use('/api/auth', createAuthRouter(authController));
+
+  const eventController = new EventController(new EventService(prisma));
+  app.use('/api/events', createEventRouter(eventController));
 
   // Must be registered after all routes
   app.use(errorHandler);
