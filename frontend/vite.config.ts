@@ -14,5 +14,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Date helpers depend on the local timezone; pin it so tests behave the same everywhere
+    env: { TZ: 'Asia/Kolkata' },
   },
 });
