@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
-import { createUserSession, type TestSession } from '../helpers/auth';
+import { createAdminSession, createUserSession, type TestSession } from '../helpers/auth';
 import { disconnectDatabase, resetDatabase } from '../helpers/db';
 import { daysFromNow, insertEvent } from '../helpers/events';
 
@@ -84,6 +84,60 @@ describe('GET /api/events', () => {
 
     expect(response.body).toHaveLength(1);
     expect(response.body[0].seatsAvailable).toBe(0);
+  });
+
+  describe('includePast', () => {
+    async function insertPastAndUpcoming() {
+      await insertEvent({ code: 'UPCOMING', startsAt: daysFromNow(5) });
+      await insertEvent({ code: 'LONG-AGO', startsAt: daysFromNow(-30) });
+      await insertEvent({ code: 'LAST-WEEK', startsAt: daysFromNow(-7) });
+    }
+
+    it('lets an admin see past and upcoming events together, in date order', async () => {
+      const admin = await createAdminSession(app);
+      await insertPastAndUpcoming();
+
+      const response = await request(app)
+        .get('/api/events?includePast=true')
+        .set('Authorization', admin.authHeader);
+
+      expect(response.status).toBe(200);
+      expect(response.body.map((event: { code: string }) => event.code)).toEqual([
+        'LONG-AGO',
+        'LAST-WEEK',
+        'UPCOMING',
+      ]);
+    });
+
+    it('is ignored for regular users, who only ever see upcoming events', async () => {
+      await insertPastAndUpcoming();
+
+      const response = await listEvents('?includePast=true');
+
+      expect(response.status).toBe(200);
+      expect(response.body.map((event: { code: string }) => event.code)).toEqual(['UPCOMING']);
+    });
+
+    it('shows only upcoming events to an admin who passes includePast=false', async () => {
+      const admin = await createAdminSession(app);
+      await insertPastAndUpcoming();
+
+      const response = await request(app)
+        .get('/api/events?includePast=false')
+        .set('Authorization', admin.authHeader);
+
+      expect(response.body.map((event: { code: string }) => event.code)).toEqual(['UPCOMING']);
+    });
+
+    it('returns 400 for a value other than true or false', async () => {
+      const response = await listEvents('?includePast=yes');
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'includePast' })]),
+      );
+    });
   });
 
   it('returns 401 without a token', async () => {
