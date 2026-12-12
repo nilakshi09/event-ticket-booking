@@ -67,4 +67,39 @@ describe('POST /api/events', () => {
     expect(response.status).toBe(403);
     expect(await prisma.event.count()).toBe(0);
   });
+
+  it('rejects an event code that is already used with 409', async () => {
+    const admin = await createAdminSession(app);
+    await request(app)
+      .post('/api/events')
+      .set('Authorization', admin.authHeader)
+      .send(buildEventInput({ code: 'CONC-001' }));
+
+    const response = await request(app)
+      .post('/api/events')
+      .set('Authorization', admin.authHeader)
+      .send(buildEventInput({ code: 'CONC-001', name: 'A different event' }));
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toEqual({
+      code: 'EVENT_CODE_TAKEN',
+      message: 'An event with code CONC-001 already exists',
+    });
+    expect(await prisma.event.count()).toBe(1);
+  });
+
+  it('treats codes that differ only in letter case as duplicates', async () => {
+    const admin = await createAdminSession(app);
+    await request(app)
+      .post('/api/events')
+      .set('Authorization', admin.authHeader)
+      .send(buildEventInput({ code: 'CONC-001' }));
+
+    const response = await request(app)
+      .post('/api/events')
+      .set('Authorization', admin.authHeader)
+      .send(buildEventInput({ code: 'conc-001' }));
+
+    expect(response.status).toBe(409);
+  });
 });
