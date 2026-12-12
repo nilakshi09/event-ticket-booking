@@ -37,3 +37,9 @@ export class UnauthorizedError extends AppError {
     super(401, code, message);
   }
 }
+
+export class ForbiddenError extends AppError {
+  constructor(message = 'You do not have permission to do this') {
+    super(403, 'FORBIDDEN', message);
+  }
+}
