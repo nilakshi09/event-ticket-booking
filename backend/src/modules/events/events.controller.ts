@@ -3,7 +3,12 @@ import { Role } from '../../generated/prisma/client';
 import { getValidatedQuery } from '../../middleware/validate';
 import '../../types/auth';
 import { toEventResponse } from './events.mapper';
-import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.schemas';
+import type {
+  AddSeatsBody,
+  CreateEventInput,
+  SearchEventsQuery,
+  UpdateEventInput,
+} from './events.schemas';
 import type { EventService } from './events.service';
 
 /** Translates HTTP requests into EventService calls and shapes the responses. */
@@ -29,6 +34,12 @@ export class EventController {
   update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     // Body was already validated and normalised by validateBody(updateEventSchema)
     const event = await this.eventService.update(req.params.id, req.body as UpdateEventInput);
+    res.status(200).json(toEventResponse(event));
+  };
+
+  addSeats = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const { seats } = req.body as AddSeatsBody; // validated by addSeatsSchema
+    const event = await this.eventService.addSeats(req.params.id, seats);
     res.status(200).json(toEventResponse(event));
   };
 

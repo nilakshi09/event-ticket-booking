@@ -126,3 +126,14 @@ export const searchEventsQuerySchema = listEventsQuerySchema.extend({
   });
 
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
+
+const SEATS_MESSAGE = 'Seats must be a whole number, at least 1';
+
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: SEATS_MESSAGE })
+    .int({ error: SEATS_MESSAGE })
+    .min(1, { error: SEATS_MESSAGE }),
+});
+
+export type AddSeatsBody = z.infer<typeof addSeatsSchema>;

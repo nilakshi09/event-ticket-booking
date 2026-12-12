@@ -35,6 +35,19 @@ export class EventService {
     }
   }
 
+  /**
+   * Adds seats with a single atomic UPDATE (seats = seats + n), so it can run alongside
+   * bookings without losing either change. Allowed on any event, including sold-out ones.
+   */
+  async addSeats(id: string, seats: number): Promise<Event> {
+    await this.getById(id); // 404 for unknown or malformed ids
+
+    return this.prisma.event.update({
+      where: { id },
+      data: { seatsAvailable: { increment: seats } },
+    });
+  }
+
   async delete(id: string): Promise<void> {
     await this.getById(id); // 404 for unknown or malformed ids
 

@@ -4,6 +4,7 @@ import { requireAuth } from '../../middleware/requireAuth';
 import { validateBody, validateQuery } from '../../middleware/validate';
 import type { EventController } from './events.controller';
 import {
+  addSeatsSchema,
   createEventSchema,
   listEventsQuerySchema,
   searchEventsQuerySchema,
@@ -23,6 +24,7 @@ export function createEventRouter(controller: EventController): Router {
   router.get('/:id', controller.getById);
   router.put('/:id', requireAdmin, validateBody(updateEventSchema), controller.update);
   router.delete('/:id', requireAdmin, controller.delete);
+  router.post('/:id/add-seats', requireAdmin, validateBody(addSeatsSchema), controller.addSeats);
 
   return router;
 }
