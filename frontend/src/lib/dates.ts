@@ -75,3 +75,13 @@ export function formatEventDate(iso: string): string {
 export function hasStarted(iso: string, now: Date = new Date()): boolean {
   return new Date(iso).getTime() <= now.getTime();
 }
+
+const shortDateFormatter = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** "20 Mar 2027", for secondary dates like when a booking was made. */
+export function formatShortDate(iso: string): string {
+  const parts = Object.fromEntries(
+    shortDateFormatter.formatToParts(new Date(iso)).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.day} ${parts.month} ${parts.year}`;
+}

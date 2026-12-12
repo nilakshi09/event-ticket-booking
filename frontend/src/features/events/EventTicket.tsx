@@ -82,7 +82,7 @@ export function EventTicket({ event, onBook }: EventTicketProps) {
   );
 }
 
-const TICKET_SHELL = 'group flex flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-card sm:flex-row';
+export const TICKET_SHELL = 'group flex flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface shadow-card sm:flex-row';
 const STUB = 'flex flex-col justify-between gap-5 bg-raised/60 p-6 sm:w-52 sm:p-7';
 
 /** A ticket-shaped placeholder shown while events load. */
@@ -111,7 +111,7 @@ export function EventTicketSkeleton() {
  * end. The notches are circles in the page colour with the card's border, so they read as
  * holes punched through the card.
  */
-function Perforation() {
+export function Perforation() {
   const notch = 'size-6 shrink-0 rounded-full border border-line/70 bg-canvas';
   return (
     <div aria-hidden className="relative flex shrink-0 items-center sm:flex-col">

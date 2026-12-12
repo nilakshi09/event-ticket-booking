@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   endOfLocalDay,
   formatEventDate,
+  formatShortDate,
   hasStarted,
   isoToLocalInput,
   localInputToIso,
@@ -67,5 +68,11 @@ describe('hasStarted', () => {
   it('is true at or after the start time', () => {
     expect(hasStarted('2027-03-20T14:00:00.000Z', now)).toBe(true);
     expect(hasStarted('2027-03-19T10:00:00.000Z', now)).toBe(true);
+  });
+});
+
+describe('formatShortDate', () => {
+  it('shows just the local date', () => {
+    expect(formatShortDate('2027-03-20T20:00:00.000Z')).toBe('21 Mar 2027');
   });
 });

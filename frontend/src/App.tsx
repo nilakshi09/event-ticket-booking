@@ -6,6 +6,8 @@ import { ToastProvider } from './components/Toast';
 import { AdminPage } from './pages/AdminPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 export function App() {
@@ -21,12 +23,12 @@ export function App() {
               </Route>
               <Route element={<RequireAuth />}>
                 <Route index element={<EventsPage />} />
-                <Route path="bookings" element={<Placeholder title="My bookings" />} />
+                <Route path="bookings" element={<MyBookingsPage />} />
                 <Route element={<RequireAdmin />}>
                   <Route path="admin" element={<AdminPage />} />
                 </Route>
               </Route>
-              <Route path="*" element={<Placeholder title="Page not found" />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </ToastProvider>
@@ -35,7 +37,3 @@ export function App() {
   );
 }
 
-/** Temporary until each page is built. */
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="text-4xl font-bold">{title}</h1>;
-}
