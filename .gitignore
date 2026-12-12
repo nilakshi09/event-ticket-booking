@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Generated Prisma client (recreated by `prisma generate` on npm install)
+backend/src/generated/
+
 # Build output
 dist/
 build/

@@ -1,0 +1,13 @@
+// Prisma schema for the Event Ticket Booking System.
+// The connection URL lives in prisma.config.ts (Prisma 7).
+// Models are added test-first as each feature is built.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
