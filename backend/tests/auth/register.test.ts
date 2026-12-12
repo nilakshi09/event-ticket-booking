@@ -42,4 +42,31 @@ describe('POST /api/auth/register', () => {
     expect(response.body.user).not.toHaveProperty('password');
     expect(response.body.user).not.toHaveProperty('passwordHash');
   });
+
+  it('rejects an email that is already registered with 409', async () => {
+    const user = { name: 'Nilakshi', email: 'nilakshi@example.com', password: 'secret123' };
+    await request(app).post('/api/auth/register').send(user);
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ ...user, name: 'Someone Else' });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toEqual({
+      code: 'EMAIL_TAKEN',
+      message: 'An account with this email already exists',
+    });
+  });
+
+  it('treats emails that differ only in letter case as the same account', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Nilakshi', email: 'nilakshi@example.com', password: 'secret123' });
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Nilakshi', email: 'NILAKSHI@Example.com', password: 'secret123' });
+
+    expect(response.status).toBe(409);
+  });
 });
