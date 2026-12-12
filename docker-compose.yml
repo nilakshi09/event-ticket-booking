@@ -1,0 +1,31 @@
+# Local databases for development and testing.
+# Ports 5434 (dev) and 5435 (test) avoid clashing with a local Postgres on 5432.
+services:
+  db-dev:
+    image: postgres:16-alpine
+    container_name: etb-db-dev
+    environment:
+      POSTGRES_USER: etb
+      POSTGRES_PASSWORD: etb
+      POSTGRES_DB: event_booking_dev
+    ports:
+      - "5434:5432"
+    volumes:
+      - etb-dev-data:/var/lib/postgresql/data
+
+  db-test:
+    image: postgres:16-alpine
+    container_name: etb-db-test
+    environment:
+      POSTGRES_USER: etb
+      POSTGRES_PASSWORD: etb
+      POSTGRES_DB: event_booking_test
+    ports:
+      - "5435:5432"
+    # Test data is throwaway, so keep it in memory inside the container for speed.
+    # (The database itself is still real Postgres, not an in-memory mock.)
+    tmpfs:
+      - /var/lib/postgresql/data
+
+volumes:
+  etb-dev-data:
