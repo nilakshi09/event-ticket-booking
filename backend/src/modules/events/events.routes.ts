@@ -12,6 +12,7 @@ export function createEventRouter(controller: EventController): Router {
   router.use(requireAuth);
 
   router.post('/', requireAdmin, validateBody(createEventSchema), controller.create);
+  router.get('/:id', controller.getById);
 
   return router;
 }

@@ -12,4 +12,9 @@ export class EventController {
     const event = await this.eventService.create(req.body as CreateEventInput);
     res.status(201).json(toEventResponse(event));
   };
+
+  getById = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const event = await this.eventService.getById(req.params.id);
+    res.status(200).json(toEventResponse(event));
+  };
 }
