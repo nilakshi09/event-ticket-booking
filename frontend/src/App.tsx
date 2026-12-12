@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/guards';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/Toast';
+import { AdminPage } from './pages/AdminPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -22,7 +23,7 @@ export function App() {
                 <Route index element={<EventsPage />} />
                 <Route path="bookings" element={<Placeholder title="My bookings" />} />
                 <Route element={<RequireAdmin />}>
-                  <Route path="admin" element={<Placeholder title="Manage events" />} />
+                  <Route path="admin" element={<AdminPage />} />
                 </Route>
               </Route>
               <Route path="*" element={<Placeholder title="Page not found" />} />

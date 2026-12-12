@@ -35,13 +35,13 @@ export function Layout() {
           <div className="ml-auto flex items-center gap-2 text-sm sm:gap-3">
             {user ? (
               <>
-                <span className="hidden items-center gap-2.5 md:flex">
+                <span className="hidden items-center gap-2.5 sm:flex" title={user.name}>
                   <span aria-hidden className="grid size-8 place-items-center rounded-full bg-raised font-bold text-ink">
                     {user.name.trim().charAt(0).toUpperCase()}
                   </span>
-                  <span className="text-ink-muted">{user.name}</span>
+                  <span className="hidden text-ink-muted lg:inline">{user.name}</span>
                   {isAdmin && (
-                    <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs text-ink-muted">Admin</span>
+                    <span className="hidden rounded-full border border-line-strong px-2 py-0.5 text-xs text-ink-muted lg:inline">Admin</span>
                   )}
                 </span>
                 <Button variant="ghost" size="sm" onClick={handleLogout}>
