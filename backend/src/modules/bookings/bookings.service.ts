@@ -1,4 +1,5 @@
-import type { PrismaClient } from '../../generated/prisma/client';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client';
+import type { AppError } from '../../errors/AppError';
 import { isUuid } from '../../lib/ids';
 import { eventNotFound } from '../events/events.errors';
 import { EventAlreadyStartedError, NotEnoughSeatsError } from './bookings.errors';
@@ -15,27 +16,31 @@ export class BookingService {
   constructor(private readonly prisma: PrismaClient) {}
 
   /**
-   * Records the booking and takes the seats in one transaction, so the two can never
-   * get out of step. The price is copied from the event at this moment.
+   * Takes the seats and records the booking in one transaction.
+   *
+   * Seats are taken with a single conditional UPDATE ("decrement only if enough seats
+   * are left and the event hasn't started"). Postgres locks the row while it checks and
+   * decrements, so parallel requests can't both take the same last seats; whoever comes
+   * second sees the updated count and is turned away with a clear 409.
    */
-  book({ userId, eventId, tickets }: BookTicketsInput): Promise<BookingWithEvent> {
+  async book({ userId, eventId, tickets }: BookTicketsInput): Promise<BookingWithEvent> {
+    if (!isUuid(eventId)) {
+      throw eventNotFound();
+    }
+
     return this.prisma.$transaction(async (tx) => {
-      const event = isUuid(eventId) ? await tx.event.findUnique({ where: { id: eventId } }) : null;
-
-      if (!event) {
-        throw eventNotFound();
-      }
-      if (event.startsAt <= new Date()) {
-        throw new EventAlreadyStartedError();
-      }
-      if (event.seatsAvailable < tickets) {
-        throw new NotEnoughSeatsError(event.seatsAvailable);
-      }
-
-      await tx.event.update({
-        where: { id: eventId },
+      const now = new Date();
+      const { count } = await tx.event.updateMany({
+        where: { id: eventId, seatsAvailable: { gte: tickets }, startsAt: { gt: now } },
         data: { seatsAvailable: { decrement: tickets } },
       });
+
+      if (count === 0) {
+        throw await explainWhyNotBookable(tx, eventId, now);
+      }
+
+      // Our UPDATE holds the row lock, so this is the price at the moment of booking
+      const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
 
       return tx.booking.create({
         data: {
@@ -49,4 +54,21 @@ export class BookingService {
       });
     });
   }
+}
+
+/** The conditional update matched nothing; work out which rule stopped it. */
+async function explainWhyNotBookable(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  now: Date,
+): Promise<AppError> {
+  const event = await tx.event.findUnique({ where: { id: eventId } });
+
+  if (!event) {
+    return eventNotFound();
+  }
+  if (event.startsAt <= now) {
+    return new EventAlreadyStartedError();
+  }
+  return new NotEnoughSeatsError(event.seatsAvailable);
 }
