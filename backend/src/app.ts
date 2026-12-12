@@ -9,5 +9,10 @@ export function createApp(): Express {
 
   app.use(express.json());
 
+  // Lightweight liveness check, used by deploy platforms and uptime monitors.
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
   return app;
 }
