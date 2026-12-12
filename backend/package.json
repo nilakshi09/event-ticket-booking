@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:test": "cross-env NODE_ENV=test prisma migrate deploy",
     "seed": "prisma db seed",
+    "seed:demo": "tsx prisma/seed-demo.ts",
     "pretest": "npm run db:migrate:test",
     "test": "jest",
     "test:coverage": "npm run db:migrate:test && jest --coverage"
