@@ -1,8 +1,15 @@
-import type { Prisma, PrismaClient } from '../../generated/prisma/client';
+import { BookingStatus, type Prisma, type PrismaClient } from '../../generated/prisma/client';
 import type { AppError } from '../../errors/AppError';
 import { isUuid } from '../../lib/ids';
 import { eventNotFound } from '../events/events.errors';
-import { EventAlreadyStartedError, NotEnoughSeatsError } from './bookings.errors';
+import {
+  bookingAlreadyCancelled,
+  bookingNotFound,
+  EventAlreadyStartedError,
+  NotEnoughSeatsError,
+  notYourBooking,
+  tooLateToCancel,
+} from './bookings.errors';
 import type { BookingWithEvent } from './bookings.mapper';
 
 export interface BookTicketsInput {
@@ -52,6 +59,48 @@ export class BookingService {
         },
         include: { event: true },
       });
+    });
+  }
+
+  /**
+   * Cancels a booking and returns its tickets to the event, in one transaction.
+   * Only the user who made the booking may cancel it, and only before the event starts.
+   *
+   * The status flip is a conditional UPDATE ("only if still CONFIRMED"). If the same booking
+   * is cancelled twice at the same moment, Postgres makes the second wait for the first;
+   * it then no longer matches, so the seats are returned exactly once.
+   */
+  async cancel(bookingId: string, userId: string): Promise<BookingWithEvent> {
+    if (!isUuid(bookingId)) {
+      throw bookingNotFound();
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: { event: true },
+      });
+
+      if (!booking) throw bookingNotFound();
+      if (booking.userId !== userId) throw notYourBooking();
+      if (booking.status === BookingStatus.CANCELLED) throw bookingAlreadyCancelled();
+      if (booking.event.startsAt <= new Date()) throw tooLateToCancel();
+
+      const { count } = await tx.booking.updateMany({
+        where: { id: bookingId, status: BookingStatus.CONFIRMED },
+        data: { status: BookingStatus.CANCELLED, cancelledAt: new Date() },
+      });
+      if (count === 0) {
+        // Someone cancelled it between our read and our update
+        throw bookingAlreadyCancelled();
+      }
+
+      await tx.event.update({
+        where: { id: booking.eventId },
+        data: { seatsAvailable: { increment: booking.tickets } },
+      });
+
+      return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { event: true } });
     });
   }
 

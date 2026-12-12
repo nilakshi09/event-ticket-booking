@@ -13,6 +13,7 @@ export function createBookingRouter(controller: BookingController): Router {
 
   router.post('/events/:id/book', requireAuth, validateBody(bookTicketsSchema), controller.book);
   router.get('/bookings/me', requireAuth, controller.listMine);
+  router.post('/bookings/:id/cancel', requireAuth, controller.cancel);
 
   return router;
 }
