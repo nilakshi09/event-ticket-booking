@@ -113,6 +113,16 @@ export const searchEventsQuerySchema = listEventsQuerySchema.extend({
   dateTo: optionalDateTimeFilter('dateTo'),
   minPrice: optionalPaiseFilter('minPrice'),
   maxPrice: optionalPaiseFilter('maxPrice'),
-});
+})
+  // Equal ends are fine (one exact price or moment); only an inverted range is an error
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    { error: 'minPrice cannot be greater than maxPrice', path: ['minPrice'] },
+  )
+  .refine(({ dateFrom, dateTo }) => !dateFrom || !dateTo || dateFrom <= dateTo, {
+    error: 'dateFrom cannot be after dateTo',
+    path: ['dateFrom'],
+  });
 
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
