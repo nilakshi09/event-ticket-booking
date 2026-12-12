@@ -1,8 +1,8 @@
 import { ConflictError } from '../../errors/AppError';
-import type { Event, Prisma, PrismaClient } from '../../generated/prisma/client';
+import { BookingStatus, type Event, type Prisma, type PrismaClient } from '../../generated/prisma/client';
 import { isUuid } from '../../lib/ids';
-import { isUniqueConstraintViolation } from '../../lib/prismaErrors';
-import { eventNotFound } from './events.errors';
+import { isForeignKeyViolation, isUniqueConstraintViolation } from '../../lib/prismaErrors';
+import { eventHasBookings, eventNotFound } from './events.errors';
 import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.schemas';
 
 export type EventSearchFilters = Partial<Omit<SearchEventsQuery, 'includePast'>> & {
@@ -48,10 +48,33 @@ export class EventService {
     });
   }
 
+  /**
+   * Deletes an event unless it still has confirmed bookings. Cancelled bookings are
+   * history for an event that is going away, so they are removed with it.
+   */
   async delete(id: string): Promise<void> {
     await this.getById(id); // 404 for unknown or malformed ids
 
-    await this.prisma.event.delete({ where: { id } });
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const confirmedBookings = await tx.booking.count({
+          where: { eventId: id, status: BookingStatus.CONFIRMED },
+        });
+        if (confirmedBookings > 0) {
+          throw eventHasBookings();
+        }
+
+        await tx.booking.deleteMany({ where: { eventId: id, status: BookingStatus.CANCELLED } });
+        await tx.event.delete({ where: { id } });
+      });
+    } catch (error) {
+      // A booking made between our count and the delete is still caught by the
+      // database's onDelete: Restrict rule; report it the same way
+      if (isForeignKeyViolation(error)) {
+        throw eventHasBookings();
+      }
+      throw error;
+    }
   }
 
   /**
