@@ -3,18 +3,27 @@
 @import '@fontsource/atkinson-hyperlegible-next/400.css';
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
 
+/* Scan every source file explicitly, so new folders are always picked up by the dev server */
+@source '.';
+
 /*
- * TicketWise design tokens.
+ * TicketWise design system.
  * Charcoal surfaces, high-contrast text, and one violet-to-pink accent reserved for
- * primary actions and focus. Everything else stays neutral.
+ * primary actions, the active nav item and focus. Everything else stays neutral.
+ *
+ * Radius:  panels and cards 1rem (rounded-2xl) | inputs 0.75rem (rounded-xl) | buttons, pills: full
+ * Shadow:  shadow-card for resting surfaces, shadow-lift on hover
+ * Type:    page title text-4xl/5xl display | section title text-xl display | label text-sm bold
  */
 @theme {
   --color-canvas: #1b1c21;
   --color-surface: #24252c;
-  --color-raised: #2e2f37;
-  --color-line: #3a3b45;
+  --color-raised: #2c2d35;
+  --color-line: #393a44;
+  --color-line-strong: #4b4c58;
   --color-ink: #f3f2ef;
   --color-ink-muted: #b4b3be;
+  --color-ink-faint: #8a8996;
   --color-accent-from: #8b5cf6;
   --color-accent-to: #ec4899;
   --color-danger: #f87171;
@@ -22,6 +31,13 @@
 
   --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 30px -18px rgb(0 0 0 / 0.7);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 40px -20px rgb(0 0 0 / 0.85);
+  --shadow-glow: 0 8px 24px -10px rgb(236 72 153 / 0.55);
+
+  --animate-toast-in: toast-in 180ms ease-out;
+  --animate-dialog-in: dialog-in 160ms ease-out;
 }
 
 @layer base {
@@ -36,13 +52,16 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: rgb(139 92 246 / 0.45);
   }
 
   :focus-visible {
     outline: 2px solid var(--color-accent-from);
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -63,5 +82,12 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
   }
 }

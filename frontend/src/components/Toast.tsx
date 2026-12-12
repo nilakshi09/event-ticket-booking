@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { Icon } from './ui/Icon';
 
 type Tone = 'success' | 'error';
 interface Toast {
@@ -24,17 +25,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:items-end">
+      <div aria-live="polite" className="fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end">
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role="status"
-            className={`animate-[toast-in_180ms_ease-out] rounded-lg border bg-raised px-4 py-3 text-sm shadow-lg ${
-              toast.tone === 'success' ? 'border-success/50' : 'border-danger/50'
-            }`}
+            className="flex max-w-sm animate-toast-in items-center gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-sm shadow-lift"
           >
-            <span className={toast.tone === 'success' ? 'text-success' : 'text-danger'} aria-hidden>
-              {toast.tone === 'success' ? '✓ ' : '! '}
+            <span
+              className={`grid size-6 shrink-0 place-items-center rounded-full ${
+                toast.tone === 'success' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
+              }`}
+            >
+              <Icon name={toast.tone === 'success' ? 'check' : 'alert'} className="size-3.5" />
             </span>
             {toast.message}
           </div>

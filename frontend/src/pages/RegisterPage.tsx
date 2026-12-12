@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/TextField';
-import { AuthLayout } from './LoginPage';
+import { AuthLayout } from './AuthLayout';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -33,7 +33,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title="Create an account" subtitle="It takes a few seconds, then you can book.">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         {error && !error.details.length && <Alert>{error.message}</Alert>}
         <TextField label="Name" autoComplete="name" value={form.name} onChange={update('name')} error={error?.fieldMessage('name')} required />
         <TextField label="Email" type="email" autoComplete="email" value={form.email} onChange={update('email')} error={error?.fieldMessage('email')} required />
@@ -47,11 +47,11 @@ export function RegisterPage() {
           hint="At least 8 characters"
           required
         />
-        <Button type="submit" busy={busy} className="mt-2">
+        <Button type="submit" busy={busy} className="mt-2 w-full">
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-sm text-ink-muted">
+      <p className="mt-6 text-center text-sm text-ink-muted">
         Already have an account?{' '}
         <Link to="/login" className="font-bold text-ink underline decoration-accent-to underline-offset-4">
           Log in
