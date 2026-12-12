@@ -80,5 +80,74 @@ describe('DELETE /api/events/:id', () => {
     expect(response.status).toBe(401);
   });
 
-  // Blocking deletion when the event has confirmed bookings is tested with the bookings feature.
+  describe('events with bookings', () => {
+    async function bookAs(session: TestSession, eventId: string) {
+      const response = await request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set('Authorization', session.authHeader)
+        .send({ tickets: 1 });
+      return response.body.id as string;
+    }
+
+    function cancelAs(session: TestSession, bookingId: string) {
+      return request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', session.authHeader);
+    }
+
+    it('returns 409 EVENT_HAS_BOOKINGS when the event has confirmed bookings, and keeps everything', async () => {
+      const user = await createUserSession(app);
+      const event = await insertEvent();
+      await bookAs(user, event.id);
+
+      const response = await deleteEvent(event.id);
+
+      expect(response.status).toBe(409);
+      expect(response.body.error).toEqual({
+        code: 'EVENT_HAS_BOOKINGS',
+        message: "This event has confirmed bookings and can't be deleted. Cancel them first",
+      });
+      expect(await prisma.event.count()).toBe(1);
+      expect(await prisma.booking.count()).toBe(1);
+    });
+
+    it('deletes an event whose bookings were all cancelled, along with those bookings', async () => {
+      const user = await createUserSession(app);
+      const event = await insertEvent();
+      await cancelAs(user, await bookAs(user, event.id));
+      await cancelAs(user, await bookAs(user, event.id));
+
+      const response = await deleteEvent(event.id);
+
+      expect(response.status).toBe(204);
+      expect(await prisma.event.count()).toBe(0);
+      expect(await prisma.booking.count()).toBe(0);
+    });
+
+    it('is blocked by a single confirmed booking even when others were cancelled', async () => {
+      const user = await createUserSession(app);
+      const event = await insertEvent();
+      await cancelAs(user, await bookAs(user, event.id));
+      await bookAs(user, event.id);
+
+      const response = await deleteEvent(event.id);
+
+      expect(response.status).toBe(409);
+      expect(await prisma.event.count()).toBe(1);
+      expect(await prisma.booking.count()).toBe(2);
+    });
+
+    it("doesn't touch other events' bookings", async () => {
+      const user = await createUserSession(app);
+      const toDelete = await insertEvent();
+      const other = await insertEvent();
+      await cancelAs(user, await bookAs(user, toDelete.id));
+      await bookAs(user, other.id);
+
+      await deleteEvent(toDelete.id);
+
+      const remaining = await prisma.booking.findMany();
+      expect(remaining.map((booking) => booking.eventId)).toEqual([other.id]);
+    });
+  });
 });
