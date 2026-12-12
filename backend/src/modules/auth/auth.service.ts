@@ -1,12 +1,7 @@
 import type { PrismaClient, User } from '../../generated/prisma/client';
+import type { RegisterInput } from './auth.schemas';
 import { hashPassword } from './password';
 import { signToken } from './token';
-
-export interface RegisterInput {
-  name: string;
-  email: string;
-  password: string;
-}
 
 /** The user fields that are safe to send to clients. */
 export type PublicUser = Pick<User, 'id' | 'name' | 'email' | 'role'>;
