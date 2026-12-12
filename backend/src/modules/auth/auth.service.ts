@@ -1,8 +1,8 @@
-import { ConflictError } from '../../errors/AppError';
+import { ConflictError, UnauthorizedError } from '../../errors/AppError';
 import type { PrismaClient, User } from '../../generated/prisma/client';
 import { isUniqueConstraintViolation } from '../../lib/prismaErrors';
-import type { RegisterInput } from './auth.schemas';
-import { hashPassword } from './password';
+import type { LoginInput, RegisterInput } from './auth.schemas';
+import { hashPassword, verifyPassword } from './password';
 import { signToken } from './token';
 
 /** The user fields that are safe to send to clients. */
@@ -30,6 +30,19 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async login(input: LoginInput): Promise<AuthResult> {
+    const user = await this.prisma.user.findUnique({ where: { email: input.email } });
+
+    // Always run the comparison, even for an unknown email, so both failure cases look identical
+    const passwordMatches = await verifyPassword(input.password, user?.passwordHash ?? null);
+
+    if (!user || !passwordMatches) {
+      throw new UnauthorizedError('INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+
+    return this.buildAuthResult(user);
   }
 
   private buildAuthResult(user: User): AuthResult {

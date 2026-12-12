@@ -20,3 +20,15 @@ export const registerSchema = z.object({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: z
+    .string({ error: 'Email is required' })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: 'Email must be a valid email address' })),
+  // No length rule here: that belongs to sign-up. Login only needs a password to check.
+  password: z.string({ error: 'Password is required' }).min(1, { error: 'Password is required' }),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
