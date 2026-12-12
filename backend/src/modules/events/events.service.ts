@@ -1,14 +1,5 @@
-import type { Event, EventCategory, PrismaClient } from '../../generated/prisma/client';
-
-export interface CreateEventInput {
-  code: string;
-  name: string;
-  venue: string;
-  category: EventCategory;
-  startsAt: Date;
-  ticketPricePaise: number;
-  seatsAvailable: number;
-}
+import type { Event, PrismaClient } from '../../generated/prisma/client';
+import type { CreateEventInput } from './events.schemas';
 
 /** Business rules for events. Knows nothing about HTTP. */
 export class EventService {

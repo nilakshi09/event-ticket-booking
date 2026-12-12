@@ -1,0 +1,49 @@
+import { z } from 'zod';
+import { EventCategory } from '../../generated/prisma/client';
+
+const CATEGORY_LIST = Object.values(EventCategory).join(', ');
+
+/** Event codes are case-insensitive: stored trimmed and in uppercase. */
+const codeField = z
+  .string({ error: 'Code is required' })
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{3,20}$/, {
+    error: 'Code must be 3-20 characters using only letters, digits and hyphens',
+  });
+
+const requiredText = (label: string) =>
+  z
+    .string({ error: `${label} is required` })
+    .trim()
+    .min(1, { error: `${label} is required` });
+
+/**
+ * Must include a timezone (Z or an offset like +05:30) so the moment is unambiguous.
+ * Converted to a Date, which the database stores in UTC.
+ */
+const futureDateTimeField = z
+  .iso.datetime({
+    offset: true,
+    error: 'Start time must be an ISO date-time with a timezone, e.g. 2027-03-20T19:30:00+05:30',
+  })
+  .transform((value) => new Date(value))
+  .refine((date) => date.getTime() > Date.now(), { error: 'Start time must be in the future' });
+
+const wholeNumber = (label: string, min: number) =>
+  z
+    .number({ error: `${label} must be a number` })
+    .int({ error: `${label} must be a whole number` })
+    .min(min, { error: `${label} must be at least ${min}` });
+
+export const createEventSchema = z.object({
+  code: codeField,
+  name: requiredText('Name'),
+  venue: requiredText('Venue'),
+  category: z.enum(EventCategory, { error: `Category must be one of: ${CATEGORY_LIST}` }),
+  startsAt: futureDateTimeField,
+  ticketPricePaise: wholeNumber('Ticket price (in paise)', 0),
+  seatsAvailable: wholeNumber('Seats available', 1),
+});
+
+export type CreateEventInput = z.infer<typeof createEventSchema>;
