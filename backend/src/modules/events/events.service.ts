@@ -1,10 +1,9 @@
-import { z } from 'zod';
-import { ConflictError, NotFoundError } from '../../errors/AppError';
+import { ConflictError } from '../../errors/AppError';
 import type { Event, Prisma, PrismaClient } from '../../generated/prisma/client';
+import { isUuid } from '../../lib/ids';
 import { isUniqueConstraintViolation } from '../../lib/prismaErrors';
+import { eventNotFound } from './events.errors';
 import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.schemas';
-
-const uuidSchema = z.uuid();
 
 export type EventSearchFilters = Partial<Omit<SearchEventsQuery, 'includePast'>> & {
   includePast: boolean;
@@ -59,12 +58,10 @@ export class EventService {
    * (their booking history links to them). A malformed id simply doesn't exist.
    */
   async getById(id: string): Promise<Event> {
-    const event = uuidSchema.safeParse(id).success
-      ? await this.prisma.event.findUnique({ where: { id } })
-      : null;
+    const event = isUuid(id) ? await this.prisma.event.findUnique({ where: { id } }) : null;
 
     if (!event) {
-      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      throw eventNotFound();
     }
     return event;
   }

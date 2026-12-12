@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/requireAuth';
+import { validateBody } from '../../middleware/validate';
 import type { BookingController } from './bookings.controller';
+import { bookTicketsSchema } from './bookings.schemas';
 
 /**
  * Mounted at /api. Auth is applied per route (not router-wide) so this router
@@ -9,7 +11,7 @@ import type { BookingController } from './bookings.controller';
 export function createBookingRouter(controller: BookingController): Router {
   const router = Router();
 
-  router.post('/events/:id/book', requireAuth, controller.book);
+  router.post('/events/:id/book', requireAuth, validateBody(bookTicketsSchema), controller.book);
 
   return router;
 }

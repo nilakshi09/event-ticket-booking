@@ -1,4 +1,7 @@
 import type { PrismaClient } from '../../generated/prisma/client';
+import { isUuid } from '../../lib/ids';
+import { eventNotFound } from '../events/events.errors';
+import { EventAlreadyStartedError, NotEnoughSeatsError } from './bookings.errors';
 import type { BookingWithEvent } from './bookings.mapper';
 
 export interface BookTicketsInput {
@@ -17,7 +20,19 @@ export class BookingService {
    */
   book({ userId, eventId, tickets }: BookTicketsInput): Promise<BookingWithEvent> {
     return this.prisma.$transaction(async (tx) => {
-      const event = await tx.event.update({
+      const event = isUuid(eventId) ? await tx.event.findUnique({ where: { id: eventId } }) : null;
+
+      if (!event) {
+        throw eventNotFound();
+      }
+      if (event.startsAt <= new Date()) {
+        throw new EventAlreadyStartedError();
+      }
+      if (event.seatsAvailable < tickets) {
+        throw new NotEnoughSeatsError(event.seatsAvailable);
+      }
+
+      await tx.event.update({
         where: { id: eventId },
         data: { seatsAvailable: { decrement: tickets } },
       });
