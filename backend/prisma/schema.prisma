@@ -18,13 +18,14 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
 
   @@map("users")
 }
@@ -45,10 +46,37 @@ model Event {
   category         EventCategory
   startsAt         DateTime      @db.Timestamptz(3)
   ticketPricePaise Int
+  // Never negative: also enforced by a CHECK constraint added by hand in the create_bookings migration
   seatsAvailable   Int
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
+  bookings         Booking[]
 
   @@index([startsAt])
   @@map("events")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id              String        @id @default(uuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  eventId         String
+  // Restrict: an event with bookings can't be deleted by accident at the database level
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  tickets         Int
+  // Price per ticket when booked, so later price changes don't alter existing bookings
+  unitPricePaise  Int
+  totalPricePaise Int
+  status          BookingStatus @default(CONFIRMED)
+  bookedAt        DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt     DateTime?     @db.Timestamptz(3)
+
+  @@index([userId, bookedAt])
+  @@index([eventId, status])
+  @@map("bookings")
 }

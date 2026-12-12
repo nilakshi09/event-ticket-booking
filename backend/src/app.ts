@@ -4,6 +4,9 @@ import { errorHandler } from './middleware/errorHandler';
 import { AuthController } from './modules/auth/auth.controller';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { BookingController } from './modules/bookings/bookings.controller';
+import { createBookingRouter } from './modules/bookings/bookings.routes';
+import { BookingService } from './modules/bookings/bookings.service';
 import { EventController } from './modules/events/events.controller';
 import { createEventRouter } from './modules/events/events.routes';
 import { EventService } from './modules/events/events.service';
@@ -23,6 +26,10 @@ export function createApp(): Express {
 
   const authController = new AuthController(new AuthService(prisma));
   app.use('/api/auth', createAuthRouter(authController));
+
+  // Booking routes are registered first: /api/events/:id/book lives under the events path
+  const bookingController = new BookingController(new BookingService(prisma));
+  app.use('/api', createBookingRouter(bookingController));
 
   const eventController = new EventController(new EventService(prisma));
   app.use('/api/events', createEventRouter(eventController));
