@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { Role } from '../../generated/prisma/client';
-import { getValidatedQuery } from '../../middleware/validate';
-import '../../types/auth';
+import { currentUser } from '../../middleware/requireAuth';
+import { getValidatedBody, getValidatedQuery } from '../../middleware/validate';
 import { toEventResponse } from './events.mapper';
 import type {
   AddSeatsBody,
@@ -16,8 +16,7 @@ export class EventController {
   constructor(private readonly eventService: EventService) {}
 
   create = async (req: Request, res: Response): Promise<void> => {
-    // Body was already validated and normalised by validateBody(createEventSchema)
-    const event = await this.eventService.create(req.body as CreateEventInput);
+    const event = await this.eventService.create(getValidatedBody<CreateEventInput>(req));
     res.status(201).json(toEventResponse(event));
   };
 
@@ -25,20 +24,20 @@ export class EventController {
   search = async (req: Request, res: Response): Promise<void> => {
     const query = getValidatedQuery<SearchEventsQuery>(res);
     // Only admins may see past events; for everyone else the flag is ignored
-    const includePast = query.includePast && req.user?.role === Role.ADMIN;
+    const includePast = query.includePast && currentUser(req).role === Role.ADMIN;
 
     const events = await this.eventService.search({ ...query, includePast });
     res.status(200).json(events.map(toEventResponse));
   };
 
   update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-    // Body was already validated and normalised by validateBody(updateEventSchema)
-    const event = await this.eventService.update(req.params.id, req.body as UpdateEventInput);
+    const changes = getValidatedBody<UpdateEventInput>(req);
+    const event = await this.eventService.update(req.params.id, changes);
     res.status(200).json(toEventResponse(event));
   };
 
   addSeats = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
-    const { seats } = req.body as AddSeatsBody; // validated by addSeatsSchema
+    const { seats } = getValidatedBody<AddSeatsBody>(req);
     const event = await this.eventService.addSeats(req.params.id, seats);
     res.status(200).json(toEventResponse(event));
   };

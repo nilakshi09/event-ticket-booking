@@ -1,4 +1,4 @@
-import type { RequestHandler, Response } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import type { ZodType } from 'zod';
 import { ValidationError } from '../errors/AppError';
 
@@ -28,6 +28,11 @@ export function validateQuery(schema: ZodType): RequestHandler {
 
 export function getValidatedQuery<T>(res: Response): T {
   return res.locals.query as T;
+}
+
+/** The body after validateBody has checked and normalised it. */
+export function getValidatedBody<T>(req: Request): T {
+  return req.body as T;
 }
 
 function parseOrThrow(schema: ZodType, input: unknown): unknown {

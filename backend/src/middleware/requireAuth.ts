@@ -1,7 +1,7 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { UnauthorizedError } from '../errors/AppError';
 import { verifyToken } from '../modules/auth/token';
-import '../types/auth';
+import type { AuthUser } from '../types/auth';
 
 const BEARER_PREFIX = 'Bearer ';
 
@@ -28,3 +28,14 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
   req.user = { id: payload.sub, role: payload.role };
   next();
 };
+
+/**
+ * The logged-in user on a route protected by requireAuth.
+ * Fails loudly if a route forgot requireAuth, instead of silently trusting a missing user.
+ */
+export function currentUser(req: Request): AuthUser {
+  if (!req.user) {
+    throw new Error('currentUser() was called on a route without requireAuth');
+  }
+  return req.user;
+}
