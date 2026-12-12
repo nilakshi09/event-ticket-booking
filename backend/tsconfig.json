@@ -16,5 +16,5 @@
     "resolveJsonModule": true,
     "sourceMap": true
   },
-  "include": ["src", "tests", "prisma.config.ts"]
+  "include": ["src", "tests", "prisma", "prisma.config.ts"]
 }
