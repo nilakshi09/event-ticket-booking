@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import { ConflictError, NotFoundError } from '../../errors/AppError';
-import type { Event, PrismaClient } from '../../generated/prisma/client';
+import type { Event, Prisma, PrismaClient } from '../../generated/prisma/client';
 import { isUniqueConstraintViolation } from '../../lib/prismaErrors';
-import type { CreateEventInput, UpdateEventInput } from './events.schemas';
+import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './events.schemas';
 
 const uuidSchema = z.uuid();
+
+export type EventSearchFilters = Partial<Omit<SearchEventsQuery, 'includePast'>> & {
+  includePast: boolean;
+};
 
 /** Business rules for events. Knows nothing about HTTP. */
 export class EventService {
@@ -39,13 +43,13 @@ export class EventService {
   }
 
   /**
-   * Events in date order, soonest first. By default only those that haven't started;
-   * includePast adds past ones (the caller decides who may ask for that).
-   * Sold-out events are always included.
+   * Events matching every given filter, soonest first. By default only events that
+   * haven't started; includePast adds past ones (the caller decides who may ask for that).
+   * Sold-out events are always included. With no filters this is the plain events list.
    */
-  list(options: { includePast: boolean }): Promise<Event[]> {
+  search(filters: EventSearchFilters): Promise<Event[]> {
     return this.prisma.event.findMany({
-      where: options.includePast ? {} : { startsAt: { gt: new Date() } },
+      where: buildSearchWhere(filters),
       orderBy: { startsAt: 'asc' },
     });
   }
@@ -72,4 +76,40 @@ export class EventService {
     }
     return error;
   }
+}
+
+function buildSearchWhere(filters: EventSearchFilters): Prisma.EventWhereInput {
+  const { name, venue, category, dateFrom, dateTo, minPrice, maxPrice, includePast } = filters;
+
+  // The upcoming-only rule and an explicit dateFrom both set a lower bound; the later one wins
+  const now = new Date();
+  const lowerBound = includePast ? dateFrom : laterOf(now, dateFrom);
+  const lowerBoundIsNow = !includePast && lowerBound === now;
+
+  return {
+    ...(name && { name: { contains: escapeLikeWildcards(name), mode: 'insensitive' } }),
+    ...(venue && { venue: { contains: escapeLikeWildcards(venue), mode: 'insensitive' } }),
+    ...(category && { category }),
+    startsAt: {
+      // "Upcoming" means strictly after now; a user-given dateFrom is inclusive
+      ...(lowerBound && (lowerBoundIsNow ? { gt: lowerBound } : { gte: lowerBound })),
+      ...(dateTo && { lte: dateTo }),
+    },
+    ticketPricePaise: {
+      ...(minPrice !== undefined && { gte: minPrice }),
+      ...(maxPrice !== undefined && { lte: maxPrice }),
+    },
+  };
+}
+
+function laterOf(now: Date, other: Date | undefined): Date {
+  return other && other > now ? other : now;
+}
+
+/**
+ * Prisma passes `contains` straight into a SQL LIKE pattern without escaping, so a search
+ * for "%" would match everything. Escape LIKE's special characters so they match literally.
+ */
+function escapeLikeWildcards(text: string): string {
+  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
 }

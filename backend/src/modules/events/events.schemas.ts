@@ -76,3 +76,43 @@ export const listEventsQuerySchema = z.object({
 });
 
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
+
+/** Free-text filter: trimmed, and an empty value counts as "no filter". */
+const optionalTextFilter = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
+const optionalDateTimeFilter = (label: string) =>
+  z.iso
+    .datetime({
+      offset: true,
+      error: `${label} must be an ISO date-time with a timezone, e.g. 2027-03-20T00:00:00+05:30`,
+    })
+    .transform((value) => new Date(value))
+    .optional();
+
+const optionalPaiseFilter = (label: string) =>
+  z
+    .string()
+    .regex(/^\d+$/, { error: `${label} must be a whole number of paise, 0 or more` })
+    .transform(Number)
+    .optional();
+
+export const searchEventsQuerySchema = listEventsQuerySchema.extend({
+  name: optionalTextFilter,
+  venue: optionalTextFilter,
+  category: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .pipe(z.enum(EventCategory, { error: `Category must be one of: ${CATEGORY_LIST}` }))
+    .optional(),
+  dateFrom: optionalDateTimeFilter('dateFrom'),
+  dateTo: optionalDateTimeFilter('dateTo'),
+  minPrice: optionalPaiseFilter('minPrice'),
+  maxPrice: optionalPaiseFilter('maxPrice'),
+});
+
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;
