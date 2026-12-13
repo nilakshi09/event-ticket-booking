@@ -9,6 +9,7 @@ A full-stack app for browsing events, booking tickets and managing events as an 
 - **Demo logins** (throwaway accounts that only exist in the demo database):
   - user `user@ticketwise.demo` / `Demo@User2026`
   - admin `admin@ticketwise.demo` / `Demo@Admin2026`
+- This is a shared demo, so other visitors may have changed the data.
 
 > The API runs on Render's free plan, which sleeps after 15 minutes without traffic. The first request after that can take about a minute. Everything is quick once it has woken up.
 
@@ -195,8 +196,8 @@ The backend was built in **red → green → refactor** cycles. Each behaviour s
 | `feat:` / `fix:` making it pass | 34 |
 | `refactor:` | 3 |
 | `chore:` / `ci:` | 6 |
-| `docs:` (this README) | 1 |
-| **Total** | **74** |
+| `docs:` (README, test report, screenshots) | 2 |
+| **Total** | **75** |
 
 Some cycles worth looking at in the history:
 
