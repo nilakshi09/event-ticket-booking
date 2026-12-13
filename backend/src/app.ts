@@ -1,4 +1,6 @@
+import cors from 'cors';
 import express, { type Express } from 'express';
+import { env } from './config/env';
 import { prisma } from './lib/prisma';
 import { errorHandler } from './middleware/errorHandler';
 import { AuthController } from './modules/auth/auth.controller';
@@ -12,14 +14,21 @@ import { createEventRouter } from './modules/events/events.routes';
 import { EventService } from './modules/events/events.service';
 import { createHealthRouter } from './modules/health/health.routes';
 
+export interface AppOptions {
+  /** Browser origins allowed to call the API cross-origin. Defaults to CORS_ORIGIN. */
+  corsOrigins?: string[];
+}
+
 /**
  * Builds the Express application without starting a server.
  * Keeping this separate from server.ts lets Supertest exercise the app in tests.
  * This is also the one place where services, controllers and routers are wired together.
  */
-export function createApp(): Express {
+export function createApp({ corsOrigins = env.corsOrigins }: AppOptions = {}): Express {
   const app = express();
 
+  // Only listed origins get CORS headers; with none listed, browsers on other sites are refused
+  app.use(cors({ origin: corsOrigins }));
   app.use(express.json());
 
   app.use('/api/health', createHealthRouter());
